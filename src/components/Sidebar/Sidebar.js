@@ -1,21 +1,16 @@
-
 import { useState } from "react";
-import { NavLink as NavLinkRRD, Link } from "react-router-dom";
-
+import { NavLink as NavLinkRRD, Link, useNavigate } from "react-router-dom";
 import { PropTypes } from "prop-types";
-
 import {
   Button,
   Card,
   CardHeader,
   CardBody,
-  CardTitle,
   Collapse,
   DropdownMenu,
   DropdownItem,
   UncontrolledDropdown,
   DropdownToggle,
-  FormGroup,
   Form,
   Input,
   InputGroupAddon,
@@ -27,27 +22,26 @@ import {
   NavItem,
   NavLink,
   Nav,
-  Progress,
-  Table,
   Container,
   Row,
   Col,
 } from "reactstrap";
 
-var ps;
-
 const Sidebar = (props) => {
-  const [collapseOpen, setCollapseOpen] = useState();
-
-  const activeRoute = (routeName) => {
-    return props.location.pathname.indexOf(routeName) > -1 ? "active" : "";
-  };
+  const [collapseOpen, setCollapseOpen] = useState(false);
+  const navigate = useNavigate();
 
   const toggleCollapse = () => {
     setCollapseOpen((data) => !data);
   };
+
   const closeCollapse = () => {
     setCollapseOpen(false);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/auth/login");
   };
 
   const createLinks = (routes) => {
@@ -67,7 +61,7 @@ const Sidebar = (props) => {
     });
   };
 
-  const { bgColor, routes, logo } = props;
+  const { routes, logo } = props;
   let navbarBrandProps;
   if (logo && logo.innerLink) {
     navbarBrandProps = {
@@ -117,10 +111,10 @@ const Sidebar = (props) => {
               className="dropdown-menu-arrow"
               right
             >
-              <DropdownItem>Action</DropdownItem>
-              <DropdownItem>Another action</DropdownItem>
+              <DropdownItem>New transaction received</DropdownItem>
+              <DropdownItem>Budget alert: Shopping</DropdownItem>
               <DropdownItem divider />
-              <DropdownItem>Something else here</DropdownItem>
+              <DropdownItem>View all notifications</DropdownItem>
             </DropdownMenu>
           </UncontrolledDropdown>
           <UncontrolledDropdown nav>
@@ -128,8 +122,8 @@ const Sidebar = (props) => {
               <Media className="align-items-center">
                 <span className="avatar avatar-sm rounded-circle">
                   <img
-                    alt="..."
-                    src={require("../../assets/img/theme/team-1-800x800.jpg")}
+                    alt="User"
+                    src="https://www.seekpng.com/png/detail/966-9665493_my-profile-icon-blank-profile-image-circle.png"
                   />
                 </span>
               </Media>
@@ -142,20 +136,16 @@ const Sidebar = (props) => {
                 <i className="ni ni-single-02" />
                 <span>My profile</span>
               </DropdownItem>
-              <DropdownItem to="/admin/user-profile" tag={Link}>
-                <i className="ni ni-settings-gear-65" />
-                <span>Settings</span>
+              <DropdownItem to="/admin/index" tag={Link}>
+                <i className="ni ni-tv-2" />
+                <span>Dashboard</span>
               </DropdownItem>
-              <DropdownItem to="/admin/user-profile" tag={Link}>
-                <i className="ni ni-calendar-grid-58" />
-                <span>Activity</span>
-              </DropdownItem>
-              <DropdownItem to="/admin/user-profile" tag={Link}>
-                <i className="ni ni-support-16" />
-                <span>Support</span>
+              <DropdownItem to="/admin/account" tag={Link}>
+                <i className="ni ni-credit-card" />
+                <span>My Accounts</span>
               </DropdownItem>
               <DropdownItem divider />
-              <DropdownItem href="#pablo" onClick={(e) => e.preventDefault()}>
+              <DropdownItem onClick={handleLogout}>
                 <i className="ni ni-user-run" />
                 <span>Logout</span>
               </DropdownItem>
@@ -164,7 +154,6 @@ const Sidebar = (props) => {
         </Nav>
 
         <Collapse navbar isOpen={collapseOpen}>
-
           <div className="navbar-collapse-header d-md-none">
             <Row>
               {logo ? (
@@ -208,12 +197,47 @@ const Sidebar = (props) => {
               </InputGroupAddon>
             </InputGroup>
           </Form>
+
+          {/* Heading */}
+          <h6 className="navbar-heading text-muted">
+            <i className="ni ni-chart-bar-32 mr-2"></i>
+            Banking Menu
+          </h6>
+
           {/* Navigation */}
           <Nav navbar>{createLinks(routes)}</Nav>
+
           {/* Divider */}
           <hr className="my-3" />
-          {/* Heading */}
 
+          {/* Logout Section */}
+          <Card className="bg-gradient-primary mb-3">
+            <CardBody className="p-3">
+              <div className="text-center text-white">
+                <i className="ni ni-support-16 mb-2" style={{ fontSize: "24px" }}></i>
+                <h6 className="text-white mb-2">Need Help?</h6>
+                <p className="text-white-50 mb-3" style={{ fontSize: "12px" }}>
+                  Contact our support team 24/7
+                </p>
+                <Button
+                  color="secondary"
+                  size="sm"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  Get Support
+                </Button>
+              </div>
+            </CardBody>
+          </Card>
+
+          <Nav className="mb-md-3" navbar>
+            <NavItem>
+              <NavLink onClick={handleLogout} style={{ cursor: "pointer" }}>
+                <i className="ni ni-user-run text-danger" />
+                <span className="text-danger">Logout</span>
+              </NavLink>
+            </NavItem>
+          </Nav>
         </Collapse>
       </Container>
     </Navbar>
@@ -225,7 +249,6 @@ Sidebar.defaultProps = {
 };
 
 Sidebar.propTypes = {
-
   routes: PropTypes.arrayOf(PropTypes.object),
   logo: PropTypes.shape({
     innerLink: PropTypes.string,

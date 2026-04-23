@@ -1,4 +1,3 @@
-
 import {
   Button,
   Card,
@@ -12,100 +11,113 @@ import {
   InputGroup,
   Row,
   Col,
+  Alert,
 } from "reactstrap";
-import React, { useState } from 'react';
-import axios from 'axios';
-import { useNavigate } from "react-router-dom";
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import React, { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Rootservice from "components/service/Rootservice";
+
 const Register = () => {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const validatePassword = () => {
-    const re = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,16}$/;
-    if (!re.test(password)) {
-      setPasswordError(
-        'Password must contain 1 lowercase letter, 1 uppercase letter, 1 numeric value, 1 special character, and be 8-16 characters long'
-      );
-      return false;
-    }
-    return true;
-  };
-  const notify = () => toast.success('Register Successfully!');
-  const handleSubmit = async (e) => {
-      e.preventDefault();
-      if (!username.trim() || !email.trim() || !password.trim()) {
-        alert('Please fill in all fields.');
-        return;
-      }
-      if (!validatePassword()) {
-        return;
-      }
-      try {
-        Rootservice.register({username,email,password}).then((res)=>{
-            navigate("/auth/login")
-            notify();
-          }).catch((error)=>{
-            console.log(error)
-          })
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
 
-      } catch (error) {
-          alert('Registration failed');
-      }
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!username.trim()) {
+      newErrors.username = "Username is required";
+    } else if (username.length < 3) {
+      newErrors.username = "Username must be at least 3 characters";
+    }
+
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!password) {
+      newErrors.password = "Password is required";
+    } else if (password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters";
+    }
+
+    if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
+
+  const notify = () => toast.success("Registration Successful! Please login.");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await Rootservice.register({ username, email, password });
+      notify();
+      navigate("/auth/login");
+    } catch (error) {
+      setErrors({
+        general:
+          error.response?.data?.message ||
+          "Registration failed. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getPasswordStrength = () => {
+    if (!password) return { text: "", color: "" };
+    if (password.length < 4) return { text: "weak", color: "text-danger" };
+    if (password.length < 8) return { text: "medium", color: "text-warning" };
+    return { text: "strong", color: "text-success" };
+  };
+
+  const strength = getPasswordStrength();
+
   return (
     <>
       <Col lg="6" md="8">
         <Card className="bg-secondary shadow border-0">
           <CardHeader className="bg-transparent pb-5">
-            <div className="text-muted text-center mt-2 mb-4">
-              <small>Sign up with</small>
+            <div className="text-muted text-center mt-2 mb-3">
+              <small>Banking System Registration</small>
             </div>
             <div className="text-center">
-              <Button
-                className="btn-neutral btn-icon mr-4"
-                color="default"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
-              >
-                <span className="btn-inner--icon">
-                  <img
-                    alt="..."
-                    src={
-                      require("../../assets/img/icons/common/github.svg")
-                        .default
-                    }
-                  />
-                </span>
-                <span className="btn-inner--text">Github</span>
-              </Button>
-              <Button
-                className="btn-neutral btn-icon"
-                color="default"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
-              >
-                <span className="btn-inner--icon">
-                  <img
-                    alt="..."
-                    src={
-                      require("../../assets/img/icons/common/google.svg")
-                        .default
-                    }
-                  />
-                </span>
-                <span className="btn-inner--text">Google</span>
-              </Button>
+              <Alert color="info" className="mb-0">
+                <small>
+                  Create an account to access all banking features. Or use the
+                  demo account to explore.
+                </small>
+              </Alert>
             </div>
           </CardHeader>
           <CardBody className="px-lg-5 py-lg-5">
             <div className="text-center text-muted mb-4">
-              <small>Or sign up with credentials</small>
+              <small>Sign up with your credentials</small>
             </div>
+            {errors.general && (
+              <Alert color="danger" className="mb-3">
+                {errors.general}
+              </Alert>
+            )}
             <Form role="form" onSubmit={handleSubmit}>
               <FormGroup>
                 <InputGroup className="input-group-alternative mb-3">
@@ -114,8 +126,17 @@ const Register = () => {
                       <i className="ni ni-hat-3" />
                     </InputGroupText>
                   </InputGroupAddon>
-                  <Input onChange={(e) => setUsername(e.target.value)} placeholder="username" type="text" />
+                  <Input
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Username"
+                    type="text"
+                    autoComplete="username"
+                  />
                 </InputGroup>
+                {errors.username && (
+                  <small className="text-danger">{errors.username}</small>
+                )}
               </FormGroup>
               <FormGroup>
                 <InputGroup className="input-group-alternative mb-3">
@@ -124,12 +145,36 @@ const Register = () => {
                       <i className="ni ni-email-83" />
                     </InputGroupText>
                   </InputGroupAddon>
-                  <Input onChange={(e) => setEmail(e.target.value)}
+                  <Input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email"
                     type="email"
-                    autoComplete="new-email"
+                    autoComplete="email"
                   />
                 </InputGroup>
+                {errors.email && (
+                  <small className="text-danger">{errors.email}</small>
+                )}
+              </FormGroup>
+              <FormGroup>
+                <InputGroup className="input-group-alternative mb-3">
+                  <InputGroupAddon addonType="prepend">
+                    <InputGroupText>
+                      <i className="ni ni-lock-circle-open" />
+                    </InputGroupText>
+                  </InputGroupAddon>
+                  <Input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password"
+                    type="password"
+                    autoComplete="new-password"
+                  />
+                </InputGroup>
+                {errors.password && (
+                  <small className="text-danger">{errors.password}</small>
+                )}
               </FormGroup>
               <FormGroup>
                 <InputGroup className="input-group-alternative">
@@ -138,22 +183,28 @@ const Register = () => {
                       <i className="ni ni-lock-circle-open" />
                     </InputGroupText>
                   </InputGroupAddon>
-                  <Input onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
+                  <Input
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm Password"
                     type="password"
                     autoComplete="new-password"
                   />
                 </InputGroup>
-                {passwordError && (
-                  <small className="text-danger">{passwordError}</small>
+                {errors.confirmPassword && (
+                  <small className="text-danger">{errors.confirmPassword}</small>
                 )}
               </FormGroup>
-              <div className="text-muted font-italic">
-                <small>
-                  password strength:{" "}
-                  <span className="text-success font-weight-700">strong</span>
-                </small>
-              </div>
+              {password && (
+                <div className="text-muted font-italic mb-3">
+                  <small>
+                    Password strength:{" "}
+                    <span className={`font-weight-700 ${strength.color}`}>
+                      {strength.text}
+                    </span>
+                  </small>
+                </div>
+              )}
               <Row className="my-4">
                 <Col xs="12">
                   <div className="custom-control custom-control-alternative custom-checkbox">
@@ -161,6 +212,7 @@ const Register = () => {
                       className="custom-control-input"
                       id="customCheckRegister"
                       type="checkbox"
+                      defaultChecked
                     />
                     <label
                       className="custom-control-label"
@@ -177,9 +229,22 @@ const Register = () => {
                 </Col>
               </Row>
               <div className="text-center">
-                <Button className="mt-4" color="primary" type="submit">
-                  Create account
+                <Button
+                  className="mt-4"
+                  color="primary"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Creating account..." : "Create account"}
                 </Button>
+              </div>
+              <div className="text-center mt-3">
+                <small className="text-muted">
+                  Already have an account?{" "}
+                  <Link to="/auth/login" className="text-primary">
+                    Sign in
+                  </Link>
+                </small>
               </div>
             </Form>
           </CardBody>

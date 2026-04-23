@@ -1,87 +1,84 @@
-
-import { Button, Card, CardHeader, CardBody, FormGroup, Form, Input, InputGroupAddon, InputGroupText, InputGroup, Row, Col, } from "reactstrap";
-import React, { useState } from 'react';
-import axios from 'axios';
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardBody,
+  FormGroup,
+  Form,
+  Input,
+  InputGroupAddon,
+  InputGroupText,
+  InputGroup,
+  Row,
+  Col,
+  Alert,
+} from "reactstrap";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Rootservice from "components/service/Rootservice";
+
 const Login = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const notify = () => toast.success('Login Successfully!');
+  const notify = () => toast.success("Login Successful! Welcome back.");
+
+  const handleDemoLogin = () => {
+    setEmail("demo@bankingsystem.com");
+    setPassword("demo123");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      alert('Please fill in all fields.');
+      setPasswordError("Please fill in all fields.");
       return;
     }
+
+    setIsLoading(true);
+    setPasswordError("");
+
     try {
-      Rootservice.login({ email, password }).then((res) => {
-        notify();
-        localStorage.setItem('token', res.data.token)
-        navigate("/admin/user-profile");
-      }).catch((error) => {
-        setPasswordError(error.res.data.message)
-        console.log(error)
-      })
+      const res = await Rootservice.login({ email, password });
+      notify();
+      localStorage.setItem("token", res.data.token);
+      navigate("/admin/index");
     } catch (error) {
-      alert('Login failed');
+      setPasswordError(
+        error.response?.data?.message ||
+          "Login failed. Please check your credentials."
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
+
   return (
-
     <>
-
       <Col lg="5" md="7">
         <Card className="bg-secondary shadow border-0">
           <CardHeader className="bg-transparent pb-5">
             <div className="text-muted text-center mt-2 mb-3">
-              <small>Sign in with</small>
+              <small>Banking System Demo</small>
             </div>
-            <div className="btn-wrapper text-center">
-              <Button
-                className="btn-neutral btn-icon"
-                color="default"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
-              >
-                <span className="btn-inner--icon">
-                  <img
-                    alt="..."
-                    src={
-                      require("../../assets/img/icons/common/github.svg")
-                        .default
-                    }
-                  />
-                </span>
-                <span className="btn-inner--text">Github</span>
-              </Button>
-              <Button
-                className="btn-neutral btn-icon"
-                color="default"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
-              >
-                <span className="btn-inner--icon">
-                  <img
-                    alt="..."
-                    src={
-                      require("../../assets/img/icons/common/google.svg")
-                        .default
-                    }
-                  />
-                </span>
-                <span className="btn-inner--text">Google</span>
-              </Button>
+            <div className="text-center">
+              <Alert color="info" className="mb-0">
+                <strong>Demo Credentials:</strong>
+                <br />
+                Email: demo@bankingsystem.com
+                <br />
+                Password: demo123
+              </Alert>
             </div>
           </CardHeader>
           <CardBody className="px-lg-5 py-lg-5">
             <div className="text-center text-muted mb-4">
-              <small>Or sign in with credentials</small>
+              <small>Sign in with your credentials</small>
             </div>
             <Form role="form" onSubmit={handleSubmit}>
               <FormGroup className="mb-3">
@@ -91,10 +88,12 @@ const Login = () => {
                       <i className="ni ni-email-83" />
                     </InputGroupText>
                   </InputGroupAddon>
-                  <Input onChange={(e) => setEmail(e.target.value)}
+                  <Input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email"
                     type="email"
-                    autoComplete="new-email"
+                    autoComplete="email"
                   />
                 </InputGroup>
               </FormGroup>
@@ -105,32 +104,52 @@ const Login = () => {
                       <i className="ni ni-lock-circle-open" />
                     </InputGroupText>
                   </InputGroupAddon>
-                  <Input onChange={(e) => setPassword(e.target.value)}
+                  <Input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
                     type="password"
-                    autoComplete="new-password"
+                    autoComplete="current-password"
                   />
                 </InputGroup>
                 {passwordError && (
-                  <small className="text-danger">{passwordError}</small>
+                  <small className="text-danger d-block mt-2">
+                    {passwordError}
+                  </small>
                 )}
               </FormGroup>
               <div className="custom-control custom-control-alternative custom-checkbox">
                 <input
                   className="custom-control-input"
-                  id=" customCheckLogin"
+                  id="customCheckLogin"
                   type="checkbox"
                 />
                 <label
                   className="custom-control-label"
-                  htmlFor=" customCheckLogin"
+                  htmlFor="customCheckLogin"
                 >
                   <span className="text-muted">Remember me</span>
                 </label>
               </div>
               <div className="text-center">
-                <Button className="my-4" color="primary" type="submit">
-                  Sign in
+                <Button
+                  className="my-4"
+                  color="primary"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Signing in..." : "Sign in"}
+                </Button>
+              </div>
+              <div className="text-center">
+                <Button
+                  className="btn-neutral"
+                  color="default"
+                  type="button"
+                  onClick={handleDemoLogin}
+                >
+                  <i className="fas fa-magic mr-2"></i>
+                  Fill Demo Credentials
                 </Button>
               </div>
             </Form>
@@ -150,9 +169,12 @@ const Login = () => {
             <a
               className="text-light"
               href="#pablo"
-              onClick={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/auth/register");
+              }}
             >
-              <small onClick={() => (navigate('/auth/register'))}>Create new account</small>
+              <small>Create new account</small>
             </a>
           </Col>
         </Row>
